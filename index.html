@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Style Barber: citas</title>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=Archivo:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef2f4;--card:#fff;--ink:#14263d;--mute:#566577;--red:#b3283a;--blue:#2457a6;--line:#cbd5de}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1a29;--card:#192840;--ink:#edf2f7;--mute:#a7b5c6;--red:#e0596a;--blue:#76a6ee;--line:#314561}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif}
+.pole{height:14px;background:repeating-linear-gradient(135deg,var(--red) 0 14px,#fff 14px 28px,var(--blue) 28px 42px,#fff 42px 56px)}
+main{max-width:460px;margin:auto;padding:20px 16px}
+h1{font:800 44px/1 'Big Shoulders Display',Impact,sans-serif;margin:0 0 14px}
+h2{font-size:17px;margin:22px 0 8px}
+.g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+button,input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:11px;width:100%}
+button[aria-pressed=true],.go{background:var(--ink);color:var(--bg);font-weight:600}
+button:disabled{opacity:.35}
+.list button{display:flex;justify-content:space-between;margin-bottom:8px}
+input{margin-bottom:8px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.row span{flex:1}
+.row a,.row button{width:auto;color:var(--blue)}
+small,p{color:var(--mute)}
+#qr:not(:empty){background:#fff;padding:16px;width:max-content;margin:0 auto 12px}
+</style>
+</head>
+<body>
+<div class="pole"></div>
+<main>
+<h1>Style Barber</h1>
+<div class="g" style="grid-template-columns:1fr 1fr"><button id="tc">Reservar</button><button id="tb">Mi agenda</button></div>
+<div id="v"></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import {getFirestore,doc,getDoc,getDocs,collection,query,where,documentId,writeBatch,setDoc} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+const app=initializeApp({apiKey:"AIzaSyCjnqPtQGZyE5CJdw7PiiFKSouMS40RfII",authDomain:"style-barber-469f6.firebaseapp.com",projectId:"style-barber-469f6",appId:"1:19303889645:web:ca11a29c871e7e103d6ae4"});
+const auth=getAuth(app),db=getFirestore(app);
+const BARBERO="mathewmolinamartinez444@gmail.com";
+const S=[["Corte",4000],["Barba",3000],["Corte y barba",6000]];
+const H=[];for(let h=12;h<19;h++)H.push(h+":00",h+":30");
+const $=id=>document.getElementById(id),v=$("v");
+const iso=d=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,"0")).join("-");
+const days=[...Array(6)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()+i);return{k:iso(d),t:d.toLocaleDateString("es-CR",{weekday:"short",day:"numeric"})}});
+const hoy=days[0].k;
+let tab="c",s=0,day=hoy,hour=null,msg="",nom="",tel="",ref="",busy={},D={},C={},mio=null;
+const num8=t=>{const n=String(t).replace(/\D/g,"");return n.length==11&&n.startsWith("506")?n.slice(3):n};
+const esc=t=>String(t).replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
+const soy=()=>auth.currentUser?.email==BARBERO;
+const porDia=c=>getDocs(query(collection(db,c),where(documentId(),">=",day),where(documentId(),"<=",day+"~")));
+const mapa=q=>Object.fromEntries(q.docs.map(d=>[d.id,d.data()]));
+const btn=(a,x,on,t,off)=>`<button data-a="${a}" data-v="${x}" aria-pressed="${on}" ${off?"disabled":""}>${t}</button>`;
+async function load(){
+try{
+if(tab=="c")busy=mapa(await porDia("ocupado"));
+else if(soy()){D=mapa(await porDia("citas"));C=mapa(await getDocs(collection(db,"clientes")))}
+}catch(e){msg="No se pudo conectar. Revisá el internet e intentá de nuevo."}
+draw();
+}
+async function tickets(){
+const k=num8(tel);mio=null;
+if(k.length==8){try{const d=await getDoc(doc(db,"tickets",k));mio=d.exists()?d.data().t:0}catch(e){}}
+if(k!=num8(tel)||!$("tk"))return;
+$("tk").textContent=mio==null?"":`Tenés ${mio} de 5 tickets${mio>=5?": ¡tu próximo corte es gratis!":"."}`;
+$("qr").innerHTML="";
+if(mio>=5&&window.QRCode)new QRCode($("qr"),{text:"Style Barber: canje "+k,width:160,height:160});
+}
+function draw(){
+$("tc").setAttribute("aria-pressed",tab=="c");$("tb").setAttribute("aria-pressed",tab=="b");
+const dias=`<h2>Día</h2><div class="g">${days.map(d=>btn("day",d.k,d.k==day,d.t)).join("")}</div>`;
+let h="";
+if(tab=="c"){
+h=`<h2>Servicio</h2><p>La ceja es gratis.</p><div class="list">${S.map((x,i)=>btn("s",i,i==s,`<span>${x[0]}</span><span>₡${x[1].toLocaleString("es-CR")}</span>`)).join("")}</div>${dias}
+<h2>Hora</h2><div class="g">${H.map(x=>btn("h",x,x==hour,x,busy[day+"_"+x]||new Date(day+"T"+x)<new Date())).join("")}</div>
+<h2>Tus datos</h2><input id="n" maxlength="50" placeholder="Nombre" value="${esc(nom)}"><input id="t" type="tel" maxlength="15" placeholder="Teléfono" value="${esc(tel)}"><p id="tk"></p><div id="qr"></div>
+<input id="r" type="tel" maxlength="15" placeholder="Teléfono del amigo que te invitó (opcional)" value="${esc(ref)}"><p><small>Cada corte suma 1 ticket y con 5 tenés un corte gratis. Si es tu primera visita y te invitó un amigo, los dos ganan 1 extra.</small></p><button class="go" data-a="ok">Reservar cita</button><p role="status">${msg}</p>`;
+}else if(!soy()){
+h=`<p>Solo para el barbero.</p><button class="go" data-a="login">Entrar con Google</button><p>${auth.currentUser?"Esa cuenta no tiene permiso.":msg}</p>`;
+}else{
+h=dias+`<p>${msg}</p><h2>Horas</h2>`+H.map(x=>{const c=D[day+"_"+x];let info="<small>Libre</small>",extra="";
+if(c?.x)info="<small>Bloqueada</small>";
+else if(c){const k=num8(c.t),n=C[k]?.t||0;
+info=`${esc(c.n)}<br><small>${S[c.s]?.[0]}, ${esc(c.t)}<br>Tickets: ${n}${c.ok?", atendido":""}</small>`;
+extra=`<a target="_blank" href="https://wa.me/506${k}?text=${encodeURIComponent(`Hola ${c.n}, te confirmo tu cita el ${day.split("-").reverse().join("/")} a las ${x}.`)}">WhatsApp</a>`;
+if(!c.ok&&day==hoy)extra+=btn("done",x,false,"Atendido")+(n>=5&&c.s!=1?btn("gift",x,false,"Canjear gratis"):"")}
+return `<div class="row"><b>${x}</b><span>${info}</span>${extra}${c?.ok?"":btn(c?"free":"block",x,false,c?(c.x?"Liberar":"Cancelar"):"Bloquear")}</div>`}).join("");
+const L=Object.entries(C).filter(([k,p])=>p.d&&(new Date(hoy)-new Date(p.s>p.d?p.s:p.d))/864e5>=15);
+h+=`<h2>Para recordar (15 días)</h2>`+(L.map(([k,p])=>`<div class="row"><span>${esc(p.n)}</span><a target="_blank" href="https://wa.me/506${k}?text=${encodeURIComponent("Ven a cortarte el cabello para que tu corte se vea más fresco")}">WhatsApp</a>${btn("sent",k,false,"Ya lo envié")}</div>`).join("")||"<p>Nadie por ahora.</p>");
+}
+v.innerHTML=h;
+if(tab=="c")tickets();
+}
+v.oninput=e=>{const{id,value}=e.target;if(id=="n")nom=value;if(id=="r")ref=value;if(id=="t"){tel=value;tickets()}};
+v.onclick=async e=>{const b=e.target.closest("button");if(!b)return;const{a,v:x}=b.dataset;msg="";
+if(a=="s"){s=+x;return draw()}
+if(a=="h"){hour=x;return draw()}
+if(a=="day"){day=x;hour=null;return load()}
+const id=day+"_"+(a=="ok"?hour:x),B=writeBatch(db);
+b.disabled=true;
+try{
+if(a=="login")await signInWithPopup(auth,new GoogleAuthProvider());
+if(a=="ok"){
+if(!hour||!nom.trim()||num8(tel).length!=8){msg="Elegí una hora y poné tu nombre y un teléfono de 8 dígitos.";return draw()}
+B.set(doc(db,"citas",id),{s,n:nom.trim(),t:num8(tel),r:num8(ref)});B.set(doc(db,"ocupado",id),{o:1});
+await B.commit();msg="Cita reservada a las "+hour+".";hour=null}
+if(a=="block"){B.set(doc(db,"citas",id),{x:1});B.set(doc(db,"ocupado",id),{o:1});await B.commit()}
+if(a=="free"&&confirm("¿Liberar esta hora?")){B.delete(doc(db,"citas",id));B.delete(doc(db,"ocupado",id));await B.commit()}
+if(a=="sent")await setDoc(doc(db,"clientes",x),{s:hoy},{merge:true});
+if(a=="done"||a=="gift"){
+const c=D[id],k=num8(c.t),f=num8(c.r||""),p={t:0,v:0,...C[k]};
+if(a=="gift")p.t-=5;else if(c.s!=1)p.t++;
+if(!p.v&&f!=k&&C[f]?.v){p.t++;const t=C[f].t+1;B.set(doc(db,"clientes",f),{t},{merge:true});B.set(doc(db,"tickets",f),{t})}
+p.v++;p.n=c.n;p.d=day;
+B.set(doc(db,"clientes",k),p);B.set(doc(db,"tickets",k),{t:p.t});B.update(doc(db,"citas",id),{ok:1});
+await B.commit()}
+}catch(e){msg=a=="ok"?"No se pudo reservar. Puede que esa hora ya esté ocupada.":"No se pudo completar. Intentá de nuevo."}
+load();
+};
+$("tc").onclick=()=>{tab="c";msg="";load()};
+$("tb").onclick=()=>{tab="b";msg="";load()};
+onAuthStateChanged(auth,load);
+load();
+</script>
+</body>
+</html>
