@@ -42,7 +42,7 @@ import {getFirestore,doc,getDoc,getDocs,collection,query,where,documentId,writeB
 const app=initializeApp({apiKey:"AIzaSyCjnqPtQGZyE5CJdw7PiiFKSouMS40RfII",authDomain:"style-barber-469f6.firebaseapp.com",projectId:"style-barber-469f6",appId:"1:19303889645:web:ca11a29c871e7e103d6ae4"});
 const auth=getAuth(app),db=getFirestore(app);
 const BARBERO="mathewmolinamartinez444@gmail.com";
-const S=[["Corte",4000],["Barba",3000],["Corte y barba",6000]];
+const S=[["Corte",2000],["Barba",1000],["Corte y barba",3000]];
 const H=[];for(let h=12;h<19;h++)H.push(h+":00",h+":30");
 const $=id=>document.getElementById(id),v=$("v");
 const iso=d=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,"0")).join("-");
