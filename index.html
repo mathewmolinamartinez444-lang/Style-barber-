@@ -43,7 +43,7 @@ const app=initializeApp({apiKey:"AIzaSyCjnqPtQGZyE5CJdw7PiiFKSouMS40RfII",authDo
 const auth=getAuth(app),db=getFirestore(app);
 const BARBERO="mathewmolinamartinez444@gmail.com";
 const S=[["Corte",2000],["Barba",1000],["Corte y barba",3000]];
-const H=[];for(let h=12;h<19;h++)H.push(h+":00",h+":30");
+const H=[];for(let h=12;h<20;h++)H.push(h+":00",h+":30");
 const $=id=>document.getElementById(id),v=$("v");
 const iso=d=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,"0")).join("-");
 const days=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()+i);return{k:iso(d),t:d.toLocaleDateString("es-CR",{weekday:"short",day:"numeric"})}});
